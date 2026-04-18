@@ -25,12 +25,16 @@ describe('buildSteamLoginUrl', () => {
 });
 
 describe('verifySteamAssertion', () => {
+  const BASE_URL = 'http://localhost:3000';
+
   beforeEach(() => {
     global.fetch = jest.fn();
+    process.env.NEXT_PUBLIC_BASE_URL = BASE_URL;
   });
 
   afterEach(() => {
     jest.restoreAllMocks();
+    delete process.env.NEXT_PUBLIC_BASE_URL;
   });
 
   it('возвращает steamId при валидном assertion', async () => {
@@ -42,6 +46,7 @@ describe('verifySteamAssertion', () => {
     const params = new URLSearchParams({
       'openid.claimed_id': `https://steamcommunity.com/openid/id/${steamId}`,
       'openid.mode': 'id_res',
+      'openid.return_to': `${BASE_URL}/api/auth/callback`,
     });
 
     const result = await verifySteamAssertion(params);
@@ -56,6 +61,7 @@ describe('verifySteamAssertion', () => {
     const params = new URLSearchParams({
       'openid.claimed_id': 'https://steamcommunity.com/openid/id/123',
       'openid.mode': 'id_res',
+      'openid.return_to': `${BASE_URL}/api/auth/callback`,
     });
 
     await expect(verifySteamAssertion(params)).rejects.toThrow('Invalid OpenID assertion');
@@ -69,8 +75,19 @@ describe('verifySteamAssertion', () => {
     const params = new URLSearchParams({
       'openid.claimed_id': 'https://example.com/not-steam',
       'openid.mode': 'id_res',
+      'openid.return_to': `${BASE_URL}/api/auth/callback`,
     });
 
     await expect(verifySteamAssertion(params)).rejects.toThrow('Could not extract steamId');
+  });
+
+  it('бросает ошибку если openid.return_to не совпадает с базовым URL', async () => {
+    const params = new URLSearchParams({
+      'openid.claimed_id': 'https://steamcommunity.com/openid/id/123',
+      'openid.mode': 'id_res',
+      'openid.return_to': 'https://evil.com/callback',
+    });
+
+    await expect(verifySteamAssertion(params)).rejects.toThrow('Invalid openid.return_to');
   });
 });

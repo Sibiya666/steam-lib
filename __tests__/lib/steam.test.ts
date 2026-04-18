@@ -46,7 +46,7 @@ describe('getOwnedGames', () => {
 
     const games = await getOwnedGames('76561198000000001');
     expect(games).toHaveLength(2);
-    expect(games[0].name).toBe('Counter-Strike 2');
+    expect((games as NonNullable<typeof games>)[0].name).toBe('Counter-Strike 2');
   });
 
   it('вызывает Steam API с правильным steamId и ключом', async () => {
@@ -58,19 +58,21 @@ describe('getOwnedGames', () => {
     await getOwnedGames('76561198000000001');
 
     const calledUrl = (global.fetch as jest.Mock).mock.calls[0][0] as string;
+    const calledOptions = (global.fetch as jest.Mock).mock.calls[0][1] as RequestInit;
     expect(calledUrl).toContain('steamid=76561198000000001');
-    expect(calledUrl).toContain('key=test_key');
+    expect(calledUrl).not.toContain('key=');
     expect(calledUrl).toContain('include_appinfo=1');
+    expect((calledOptions.headers as Record<string, string>)['X-WebAPI-Key']).toBe('test_key');
   });
 
-  it('возвращает пустой массив если профиль приватный (нет games в ответе)', async () => {
+  it('возвращает null если профиль приватный (нет games в ответе)', async () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({
       ok: true,
       json: async () => ({ response: {} }),
     });
 
-    const games = await getOwnedGames('76561198000000001');
-    expect(games).toEqual([]);
+    const result = await getOwnedGames('76561198000000001');
+    expect(result).toBeNull();
   });
 
   it('бросает ошибку если Steam API вернул не-ok ответ', async () => {

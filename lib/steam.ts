@@ -14,16 +14,24 @@ export function formatPlaytime(minutes: number): string {
   return `${hours} ч.`;
 }
 
-export async function getOwnedGames(steamId: string): Promise<SteamGame[]> {
+export async function getOwnedGames(steamId: string): Promise<SteamGame[] | null> {
   const apiKey = process.env.STEAM_API_KEY;
-  const url = `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?key=${apiKey}&steamid=${steamId}&include_appinfo=1&format=json`;
+  if (!apiKey) throw new Error('STEAM_API_KEY is not configured');
 
-  const res = await fetch(url, { cache: 'no-store' });
+  const url = `https://api.steampowered.com/IPlayerService/GetOwnedGames/v1/?steamid=${steamId}&include_appinfo=1&format=json`;
+
+  const res = await fetch(url, {
+    cache: 'no-store',
+    headers: { 'X-WebAPI-Key': apiKey },
+  });
 
   if (!res.ok) {
     throw new Error(`Steam API error: ${res.status}`);
   }
 
   const data = await res.json();
-  return data.response?.games ?? [];
+  // Return null for private profiles (no 'games' key in response)
+  // Return [] for genuinely empty libraries (games key present but empty)
+  if (data.response.games === undefined) return null;
+  return data.response.games;
 }

@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation';
-import { getOwnedGames, SteamGame } from '@/lib/steam';
+import { getOwnedGames, type SteamGame } from '@/lib/steam';
 import GameList from '@/components/GameList';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
 export default async function GamesPage({ searchParams }: Props) {
   const { steamId } = await searchParams;
 
-  if (!steamId || !/^\d+$/.test(steamId)) {
+  if (!steamId || !/^7656119\d{10}$/.test(steamId)) {
     redirect('/');
   }
 
@@ -17,10 +17,13 @@ export default async function GamesPage({ searchParams }: Props) {
   let isPrivate = false;
 
   try {
-    games = await getOwnedGames(steamId);
-    if (games.length === 0) isPrivate = true;
+    const result = await getOwnedGames(steamId);
+    if (result === null) {
+      isPrivate = true;
+    } else {
+      games = result;
+    }
   } catch {
-    games = [];
     isPrivate = true;
   }
 

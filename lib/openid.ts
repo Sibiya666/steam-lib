@@ -14,6 +14,12 @@ export function buildSteamLoginUrl(callbackUrl: string, realm: string): string {
 }
 
 export async function verifySteamAssertion(params: URLSearchParams): Promise<string> {
+  const returnTo = params.get('openid.return_to') ?? '';
+  const expectedBase = process.env.NEXT_PUBLIC_BASE_URL ?? '';
+  if (expectedBase && !returnTo.startsWith(expectedBase)) {
+    throw new Error('Invalid openid.return_to');
+  }
+
   const verifyParams = new URLSearchParams(params);
   verifyParams.set('openid.mode', 'check_authentication');
 
